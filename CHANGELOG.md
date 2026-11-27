@@ -11,6 +11,13 @@ machine-readable index; cross-reference the release notes for context.
 
 ## [Unreleased]
 
+- Fixed OpenMC provenance read-back for recipe-only exports. The reader added
+  `statepoint.openmc_hdf5` to the derived missing fields whenever no verified
+  statepoint was recorded, while the writer adds it only when a statepoint file
+  was supplied, so every export without a statepoint failed its own integrity
+  check (seen in `run_dragon_sph_handoff_smoke.sh`). The reader now applies the
+  requirement only when a `statepoint` artifact is bound; a supplied but
+  unverified statepoint is still flagged.
 - Added an opt-in `--group-normalization flux-volume` to
   `make-openmc-sph-sidecar` and `make-sph-update-table`. With zero net
   leakage (reflective or white boundaries) the rate-preserving fixed point

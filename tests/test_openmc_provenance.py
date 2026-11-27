@@ -226,6 +226,38 @@ class OpenmcProvenanceTests(unittest.TestCase):
             self.assertFalse(record["capabilities"]["reference_bound"])
             self.assertIn("statepoint.openmc_hdf5", record["missing"])
 
+            handoff = root / "mgxs.h5"
+            with h5py.File(handoff, "w") as h5:
+                h5.attrs["source"] = "OpenMC mgxs.Library"
+            verified = write_openmc_provenance(handoff, record)
+            self.assertTrue(verified["integrity"]["ok"], verified["integrity"]["issues"])
+            self.assertIn("statepoint.openmc_hdf5", verified["missing"])
+
+    def test_recipe_only_export_round_trips_without_statepoint(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            files = self._write_complete_case(root)
+            record = collect_openmc_provenance(
+                recipe_path=files["recipe"],
+                statepoint_path=None,
+                statepoint_loaded=False,
+            )
+            self.assertIn("statepoint.loaded", record["missing"])
+            self.assertNotIn("statepoint.openmc_hdf5", record["missing"])
+
+            handoff = root / "mgxs.h5"
+            with h5py.File(handoff, "w") as h5:
+                h5.attrs["source"] = "OpenMC mgxs.Library"
+                h5.create_dataset("total", data=np.asarray([0.25, 0.50]))
+            verified = write_openmc_provenance(handoff, record)
+
+            self.assertTrue(verified["integrity"]["ok"], verified["integrity"]["issues"])
+            self.assertEqual(verified["status"], "incomplete")
+            self.assertNotIn("statepoint.openmc_hdf5", verified["missing"])
+            loaded = read_openmc_provenance(handoff)
+            assert loaded is not None
+            self.assertTrue(loaded["integrity"]["ok"], loaded["integrity"]["issues"])
+
     def test_reader_detects_payload_and_root_mirror_tampering(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             root = Path(tmpdir)

@@ -615,7 +615,11 @@ def _derived_record_issues(record: Mapping[str, Any]) -> list[str]:
         version_sources
     ):
         derived_missing.append("conflict.openmc.version")
-    if not statepoint.get("is_openmc_statepoint", False):
+    # Mirror collect_openmc_provenance: the verified-HDF5 requirement applies
+    # only when a statepoint was supplied (bound as a "statepoint" artifact).
+    # A recipe-only export is already reported as missing statepoint.loaded.
+    statepoint_supplied = any(str(item.get("role")) == "statepoint" for item in artifacts)
+    if statepoint_supplied and not statepoint.get("is_openmc_statepoint", False):
         derived_missing.append("statepoint.openmc_hdf5")
     derived_missing = list(dict.fromkeys(derived_missing))
     issues: list[str] = []
