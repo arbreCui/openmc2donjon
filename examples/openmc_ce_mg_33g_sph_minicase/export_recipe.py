@@ -31,6 +31,12 @@ def build_library():
     return _colorset.build_library(case_dir=_colorset.default_case_dir())
 
 
+def scatter_mgxs_type():
+    """Serialize the (n,xn)-consistent matrix that OpenMC MG mode transports."""
+
+    return _colorset.HANDOFF_SCATTER_MGXS_TYPE
+
+
 def domain_specs(library):
     names = _colorset.domain_names(library)
     return [

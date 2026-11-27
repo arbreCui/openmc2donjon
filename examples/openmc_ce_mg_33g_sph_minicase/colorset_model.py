@@ -55,15 +55,20 @@ MG_MACRO_SCATTER_FORMAT = "histogram"
 MG_MACRO_HISTOGRAM_BINS = 16
 MG_MACRO_LEGENDRE_ORDER = HANDOFF_LEGENDRE_ORDER
 LEGENDRE_ORDER = HANDOFF_LEGENDRE_ORDER
+# Fast-spectrum (n,xn) policy: the OpenMC MG model transports with
+# multiplicity, so the DONJON handoff must keep (n,xn) multiplication in its
+# static balance too (reduced absorption + consistent nu-scatter +
+# nu-transport). The ordinary route would drop it and shift DONJON k.
+HANDOFF_SCATTER_MGXS_TYPE = "consistent nu-scatter matrix"
 MGXS_TYPES = [
     "total",
     "absorption",
+    "reduced absorption",
     "fission",
     "kappa-fission",
     "nu-fission",
     "chi",
-    "scatter matrix",
-    "nu-scatter matrix",
+    HANDOFF_SCATTER_MGXS_TYPE,
     "multiplicity matrix",
     "nu-transport",
 ]
@@ -424,7 +429,6 @@ def root_attrs() -> dict[str, object]:
         "output_region_count": len(DOMAIN_IDS),
         "energy_group_structure": ENERGY_GROUP_STRUCTURE,
         "energy_group_count": len(energy_bounds_ev()) - 1,
-        "legendre_order": HANDOFF_LEGENDRE_ORDER,
         "handoff_scatter_format": HANDOFF_SCATTER_FORMAT,
         "mg_macro_scatter_format": MG_MACRO_SCATTER_FORMAT,
         "mg_macro_histogram_bins": MG_MACRO_HISTOGRAM_BINS,

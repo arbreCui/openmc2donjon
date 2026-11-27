@@ -11,6 +11,13 @@ machine-readable index; cross-reference the release notes for context.
 
 ## [Unreleased]
 
+- Fixed the `openmc_ce_mg_33g_sph_minicase` example, which no longer exported
+  under the current Converter contract: it tallied `nu-transport` while
+  selecting ordinary scattering, and its `root_attrs()` set the exporter-owned
+  `legendre_order`. The example now uses the fast-spectrum `(n,xn)` policy
+  (`reduced absorption`, `consistent nu-scatter matrix`, `multiplicity matrix`,
+  `nu-transport`) through a `scatter_mgxs_type()` recipe hook, so the DONJON
+  handoff keeps `(n,xn)` multiplication consistent with the OpenMC MG model.
 - Fixed OpenMC provenance read-back for recipe-only exports. The reader added
   `statepoint.openmc_hdf5` to the derived missing fields whenever no verified
   statepoint was recorded, while the writer adds it only when a statepoint file

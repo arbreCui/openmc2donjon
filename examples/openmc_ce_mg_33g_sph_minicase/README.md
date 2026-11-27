@@ -96,6 +96,14 @@ is:
 CE-tallied P3 MGXS + OpenMC-side SPH(region, group)
 ```
 
+The CE tallies follow the fast-spectrum `(n,xn)` policy: `reduced absorption`,
+`consistent nu-scatter matrix`, `multiplicity matrix` and `nu-transport`, with
+the recipe's `scatter_mgxs_type()` hook selecting the consistent nu-scatter
+matrix. OpenMC MG mode transports with multiplicity, so the DONJON handoff must
+keep `(n,xn)` multiplication in its static balance as well. On the
+`five_region_2d` variant, the ordinary route (`scatter matrix` + `transport`)
+lowered the uncorrected DONJON SN k by about 290 pcm relative to this route.
+
 The SPH factors produced by this example are still scalar factors per region
 and energy group:
 
