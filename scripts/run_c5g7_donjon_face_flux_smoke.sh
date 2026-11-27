@@ -1,14 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Resolve local runtime defaults without an old user's absolute paths.
+_SCIENCE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../" && pwd)"
+_SCIENCE_WORKSPACE="${OPENMC_WORKSPACE:-$(dirname "$_SCIENCE_REPO")}"
+_SCIENCE_PROJECTS="${SCIENTIFIC_PROJECTS:-$(dirname "$_SCIENCE_WORKSPACE")}"
+_SCIENCE_DRAGON="${OPENMC2DONJON_ROOT:-$_SCIENCE_PROJECTS/dragon-5.1}"
+_SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-$_SCIENCE_PROJECTS/_tools/bin/scientific-python}"
+if [[ ! -x "$_SCIENCE_PYTHON" ]]; then _SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-python3}"; fi
+_SCIENCE_OPENMC="$_SCIENCE_PROJECTS/_tools/bin/openmc"
+if [[ ! -x "$_SCIENCE_OPENMC" ]]; then _SCIENCE_OPENMC="$(command -v openmc || true)"; fi
+
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PACKAGE_SRC="${OPENMC2DONJON_SRC:-$REPO_ROOT/src}"
 DATA_DIR="$REPO_ROOT/examples/donjon_openmc2donjon"
 RUN_DIR="${RUN_DIR:-/private/tmp/openmc2donjon_c5g7_donjon_face_flux_smoke}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 
-DONJON_ROOT="${OPENMC2DONJON_DONJON_ROOT:-/Users/wen/dragon-5.1}"
-MGXS_SOURCE="${OPENMC2DONJON_C5G7_MGXS_SOURCE:-/Users/wen/openmc-workspace/c5g7_converter_test/mgxs_library_assembly_p1.h5}"
+DONJON_ROOT="${OPENMC2DONJON_DONJON_ROOT:-$_SCIENCE_DRAGON}"
+MGXS_SOURCE="${OPENMC2DONJON_C5G7_MGXS_SOURCE:-$_SCIENCE_WORKSPACE/c5g7_converter_test/mgxs_library_assembly_p1.h5}"
 CURRENTS_H5="${OPENMC2DONJON_C5G7_CURRENTS:-$DONJON_ROOT/Donjon/data/openmc2donjon/c5g7_boundary_currents_mu_full.h5}"
 FLUX_DUMP="${OPENMC2DONJON_C5G7_FLUX_DUMP:-$DONJON_ROOT/Donjon/Darwin_arm64/c5g7ap1_flux_dump.result}"
 TRACK_DUMP="${OPENMC2DONJON_C5G7_TRACK_DUMP:-$DONJON_ROOT/Donjon/Darwin_arm64/c5g7ap1_track_dump.result}"

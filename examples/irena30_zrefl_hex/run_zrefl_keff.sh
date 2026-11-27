@@ -1,12 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Resolve local runtime defaults without an old user's absolute paths.
+_SCIENCE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../" && pwd)"
+_SCIENCE_WORKSPACE="${OPENMC_WORKSPACE:-$(dirname "$_SCIENCE_REPO")}"
+_SCIENCE_PROJECTS="${SCIENTIFIC_PROJECTS:-$(dirname "$_SCIENCE_WORKSPACE")}"
+_SCIENCE_DRAGON="${OPENMC2DONJON_ROOT:-$_SCIENCE_PROJECTS/dragon-5.1}"
+_SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-$_SCIENCE_PROJECTS/_tools/bin/scientific-python}"
+if [[ ! -x "$_SCIENCE_PYTHON" ]]; then _SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-python3}"; fi
+_SCIENCE_OPENMC="$_SCIENCE_PROJECTS/_tools/bin/openmc"
+if [[ ! -x "$_SCIENCE_OPENMC" ]]; then _SCIENCE_OPENMC="$(command -v openmc || true)"; fi
+
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 EXAMPLE_DIR="$REPO_ROOT/examples/irena30_zrefl_hex"
-DRAGON_ROOT="${OPENMC2DONJON_ROOT:-/Users/wen/dragon-5.1}"
+DRAGON_ROOT="${OPENMC2DONJON_ROOT:-$_SCIENCE_DRAGON}"
 DONJON_DIR="$DRAGON_ROOT/Donjon"
 PACKAGE_SRC="${OPENMC2DONJON_SRC:-$REPO_ROOT/src}"
-IRENA30_DIR="${IRENA30_DIR:-/Users/wen/openmc-workspace/irena}"
+IRENA30_DIR="${IRENA30_DIR:-$_SCIENCE_WORKSPACE/irena}"
 IRENA30_MACROLIB="${IRENA30_MACROLIB:-$IRENA30_DIR/build/macrolib.h5}"
 RUN_BASE="${RUN_BASE:-$DONJON_DIR/data/openmc2donjon/irena30_zrefl_keff_runs}"
 # DONJON SEQ_ASCII paths are limited to 72 characters; keep the staged
@@ -31,9 +42,9 @@ through DONJON NCR: + SNT: SN8 transport (primary) and TRIVAC MCFD diffusion
 (diagnostic), and compare k-effective against the paired OpenMC run.
 
 Environment overrides:
-  IRENA30_DIR                       default /Users/wen/openmc-workspace/irena
+  IRENA30_DIR                       default $_SCIENCE_WORKSPACE/irena
   IRENA30_MACROLIB                  default $IRENA30_DIR/build/macrolib.h5
-  OPENMC2DONJON_ROOT                default /Users/wen/dragon-5.1
+  OPENMC2DONJON_ROOT                default $_SCIENCE_DRAGON
   RUN_BASE                          default $DONJON_DIR/data/openmc2donjon/irena30_zrefl_keff_runs
   IRENA_PARTICLES/BATCHES/INACTIVE  default 50000/130/30
   IRENA_SEED                        default 47 (change for robustness runs)
@@ -50,15 +61,15 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$PYTHON_BIN" ]]; then
-  if [[ -x /Users/wen/miniforge3/envs/openmc-dev/bin/python ]]; then
-    PYTHON_BIN=/Users/wen/miniforge3/envs/openmc-dev/bin/python
+  if [[ -x $_SCIENCE_PYTHON ]]; then
+    PYTHON_BIN=$_SCIENCE_PYTHON
   else
     PYTHON_BIN=python3
   fi
 fi
 if [[ -z "$OPENMC_EXEC" ]]; then
-  if [[ -x /Users/wen/miniforge3/envs/openmc-dev/bin/openmc ]]; then
-    OPENMC_EXEC=/Users/wen/miniforge3/envs/openmc-dev/bin/openmc
+  if [[ -x $_SCIENCE_OPENMC ]]; then
+    OPENMC_EXEC=$_SCIENCE_OPENMC
   else
     OPENMC_EXEC="$(command -v openmc || true)"
   fi

@@ -9,13 +9,20 @@ from pathlib import Path
 import h5py
 
 
-DEFAULT_OPENMC_DIR = Path("/Users/wen/openmc-workspace/c5g7_converter_test")
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[1]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
+DEFAULT_OPENMC_DIR = Path(str(_LOCAL_WORKSPACE / 'c5g7_converter_test'))
 DEFAULT_MGXS = DEFAULT_OPENMC_DIR / "mgxs_library_assembly.h5"
 DEFAULT_CPO = Path(
-    "/Users/wen/dragon-5.1/Donjon/data/openmc2donjon/c5g7_assembly.mcompo"
+    str(_LOCAL_DRAGON / 'Donjon/data/openmc2donjon/c5g7_assembly.mcompo')
 )
 DEFAULT_OUT = Path(
-    "/Users/wen/dragon-5.1/Donjon/data/openmc2donjon/c5g7_assembly_keff.x2m"
+    str(_LOCAL_DRAGON / 'Donjon/data/openmc2donjon/c5g7_assembly_keff.x2m')
 )
 PITCH = 1.26
 ASSEMBLY_PITCH = 17 * PITCH

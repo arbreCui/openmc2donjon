@@ -1,12 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Resolve local runtime defaults without an old user's absolute paths.
+_SCIENCE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../" && pwd)"
+_SCIENCE_WORKSPACE="${OPENMC_WORKSPACE:-$(dirname "$_SCIENCE_REPO")}"
+_SCIENCE_PROJECTS="${SCIENTIFIC_PROJECTS:-$(dirname "$_SCIENCE_WORKSPACE")}"
+_SCIENCE_DRAGON="${OPENMC2DONJON_ROOT:-$_SCIENCE_PROJECTS/dragon-5.1}"
+_SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-$_SCIENCE_PROJECTS/_tools/bin/scientific-python}"
+if [[ ! -x "$_SCIENCE_PYTHON" ]]; then _SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-python3}"; fi
+_SCIENCE_OPENMC="$_SCIENCE_PROJECTS/_tools/bin/openmc"
+if [[ ! -x "$_SCIENCE_OPENMC" ]]; then _SCIENCE_OPENMC="$(command -v openmc || true)"; fi
+
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 RUN_ROOT="${RUN_ROOT:-/private/tmp/openmc2donjon_ce_mg_sph_production_fixed_20260709}"
 RUN_DIR="${RUN_DIR:-/private/tmp/openmc_ce_mg_33g_sph_donjon_solve_diagnostic}"
 RUN_TAG="${RUN_TAG:-openmc_ce_mg_33g_sph_colorset}"
 PYTHON_BIN="${PYTHON_BIN:-}"
-DONJON_ROOT="${DONJON_ROOT:-/Users/wen/dragon-5.1/Donjon}"
+DONJON_ROOT="${DONJON_ROOT:-$_SCIENCE_DRAGON/Donjon}"
 DONJON_RUNNER="${DONJON_RUNNER:-$DONJON_ROOT/rdonjon}"
 MACROLIB_ASCII="${MACROLIB_ASCII:-$RUN_ROOT/handoff/out_with_openmc_sph.macrolib.txt}"
 UNCORRECTED_MACROLIB_ASCII="${UNCORRECTED_MACROLIB_ASCII:-$RUN_ROOT/handoff/out_uncorrected.macrolib.txt}"
@@ -18,8 +29,8 @@ MG_FLUX="${MG_FLUX:-$RUN_ROOT/handoff/openmc_mg_flux.h5}"
 MG_DATASET="${MG_DATASET:-openmc_mg_flux}"
 
 if [[ -z "$PYTHON_BIN" ]]; then
-  if [[ -x /Users/wen/miniforge3/envs/openmc-dev/bin/python ]]; then
-    PYTHON_BIN=/Users/wen/miniforge3/envs/openmc-dev/bin/python
+  if [[ -x $_SCIENCE_PYTHON ]]; then
+    PYTHON_BIN=$_SCIENCE_PYTHON
   else
     PYTHON_BIN=python3
   fi

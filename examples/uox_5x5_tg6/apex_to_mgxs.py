@@ -13,8 +13,15 @@ import h5py
 import numpy as np
 
 
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[2]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
 DEFAULT_INPUT = (
-    Path("/Users/wen/dragon-5.1")
+    Path(str(_LOCAL_DRAGON))
     / "Dragon/data/UOX_5x5_TG6_sym8_multiDom_proc/UOX_5x5_TG6_sym8_multiDom.h5"
 )
 FACE_NAMES = ("FD_XMIN", "FD_XMAX", "FD_YMIN", "FD_YMAX")

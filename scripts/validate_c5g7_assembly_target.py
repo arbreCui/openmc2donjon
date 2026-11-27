@@ -27,20 +27,24 @@ from openmc2donjon.macrolib import read_macrolib_ascii
 from openmc2donjon.multicompo import MixtureXS, read_mgxs_hdf5
 
 
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[1]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
 DEFAULT_KEFF_RESULT = Path(
-    "/Users/wen/dragon-5.1/Donjon/Darwin_arm64/c5g7ap1_target.result"
+    str(_LOCAL_DRAGON / 'Donjon/Darwin_arm64/c5g7ap1_target.result')
 )
 DEFAULT_ADF_MGXS = Path(
-    "/Users/wen/dragon-5.1/Donjon/data/openmc2donjon/"
-    "c5g7_assembly_p1_adf_production.h5"
+    str(_LOCAL_DRAGON / 'Donjon/data/openmc2donjon/c5g7_assembly_p1_adf_production.h5')
 )
 DEFAULT_ADF_RESULT = Path(
-    "/Users/wen/dragon-5.1/Donjon/Darwin_arm64/"
-    "c5g7_adf_production_carrythrough.result"
+    str(_LOCAL_DRAGON / 'Donjon/Darwin_arm64/c5g7_adf_production_carrythrough.result')
 )
 DEFAULT_ADF_CANDIDATE = Path(
-    "/Users/wen/dragon-5.1/Donjon/data/openmc2donjon/"
-    "c5g7_adf_candidate_mu_donjon.h5"
+    str(_LOCAL_DRAGON / 'Donjon/data/openmc2donjon/c5g7_adf_candidate_mu_donjon.h5')
 )
 DEFAULT_OPENMC_KEFF = 1.18798
 

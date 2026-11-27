@@ -9,8 +9,14 @@ fi
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 EXAMPLE_DIR="$REPO_ROOT/examples/irena30_sph_stage1"
-PYTHON_BIN="${PYTHON_BIN:-/Users/wen/miniforge3/envs/openmc-dev/bin/python}"
-OPENMC_EXEC="${OPENMC_EXEC:-/Users/wen/miniforge3/envs/openmc-dev/bin/openmc}"
+WORKSPACE="${OPENMC_WORKSPACE:-$(dirname "$REPO_ROOT")}"
+RUNTIME_BIN="${SCIENTIFIC_PROJECTS:-$(dirname "$WORKSPACE")}/_tools/envs/openmc-dev/bin"
+DEFAULT_PYTHON="$RUNTIME_BIN/python"
+DEFAULT_OPENMC="$RUNTIME_BIN/openmc"
+[[ -x "$DEFAULT_PYTHON" ]] || DEFAULT_PYTHON=python3
+[[ -x "$DEFAULT_OPENMC" ]] || DEFAULT_OPENMC=openmc
+PYTHON_BIN="${PYTHON_BIN:-${SCIENTIFIC_PYTHON:-$DEFAULT_PYTHON}}"
+OPENMC_EXEC="${OPENMC_EXEC:-$DEFAULT_OPENMC}"
 OPENMC_THREADS="${OPENMC_THREADS:-8}"
 RUN_ROOT="${RUN_ROOT:-/private/tmp/openmc2donjon_irena_sph_stage1}"
 CE_CASE_DIR="$RUN_ROOT/ce_case"
@@ -41,7 +47,7 @@ AUGMENTED="$OUT_DIR/mgxs_with_openmc_sph.h5"
 
 export PYTHONDONTWRITEBYTECODE=1
 export PYTHONPATH="$REPO_ROOT/src:$EXAMPLE_DIR${PYTHONPATH:+:$PYTHONPATH}"
-export OPENMC_CROSS_SECTIONS="${OPENMC_CROSS_SECTIONS:-/Users/wen/openmc-workspace/data/endfb-viii.1-hdf5/cross_sections.xml}"
+export OPENMC_CROSS_SECTIONS="${OPENMC_CROSS_SECTIONS:-$WORKSPACE/data/endfb-viii.1-hdf5/cross_sections.xml}"
 
 run_openmc_case() {
   (cd "$1" && "$OPENMC_EXEC" -s "$OPENMC_THREADS")
@@ -75,7 +81,7 @@ OPENMC2DONJON_IRENA_SPH_DIR="$CE_CASE_DIR" \
 
 echo
 echo "== Fill zero-flux thermal groups of the handoff from the MG macrolib =="
-IRENA30_MACROLIB="${IRENA30_MACROLIB:-/Users/wen/openmc-workspace/irena/build/macrolib.h5}"
+IRENA30_MACROLIB="${IRENA30_MACROLIB:-${IRENA30_DIR:-$WORKSPACE/irena}/build/macrolib.h5}"
 "$PYTHON_BIN" -m openmc2donjon.cli fill-zero-flux "$MGXS_H5" \
   --macrolib "$IRENA30_MACROLIB" \
   --in-place

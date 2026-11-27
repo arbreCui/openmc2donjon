@@ -14,7 +14,7 @@ IRENA workspace (``geometry_91hex.py``) and adds per-position MGXS tallies:
 The OpenMC k-effective of the same run is the paired reference for the
 downstream DONJON solve. Local inputs required (not shipped in this repo):
 
-- ``IRENA30_DIR``      default /Users/wen/openmc-workspace/irena
+- ``IRENA30_DIR``      defaults to ``irena`` under the OpenMC workspace
 - ``IRENA30_MACROLIB`` default $IRENA30_DIR/build/macrolib.h5
 """
 
@@ -32,6 +32,13 @@ from pathlib import Path
 import numpy as np
 import openmc
 import openmc.mgxs as mgxs
+
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[2]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
 
 CASE_NAME = "irena30_zrefl_hex"
 DOMAIN_MODE = "hex_cell"
@@ -62,7 +69,7 @@ class RunSettings:
 
 
 def default_irena_dir() -> Path:
-    return Path(os.environ.get("IRENA30_DIR", "/Users/wen/openmc-workspace/irena")).resolve()
+    return Path(os.environ.get("IRENA30_DIR", str(_LOCAL_WORKSPACE / 'irena'))).resolve()
 
 
 def default_macrolib() -> Path:

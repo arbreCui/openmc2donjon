@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Resolve local runtime defaults without an old user's absolute paths.
+_SCIENCE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../" && pwd)"
+_SCIENCE_WORKSPACE="${OPENMC_WORKSPACE:-$(dirname "$_SCIENCE_REPO")}"
+_SCIENCE_PROJECTS="${SCIENTIFIC_PROJECTS:-$(dirname "$_SCIENCE_WORKSPACE")}"
+_SCIENCE_DRAGON="${OPENMC2DONJON_ROOT:-$_SCIENCE_PROJECTS/dragon-5.1}"
+_SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-$_SCIENCE_PROJECTS/_tools/bin/scientific-python}"
+if [[ ! -x "$_SCIENCE_PYTHON" ]]; then _SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-python3}"; fi
+_SCIENCE_OPENMC="$_SCIENCE_PROJECTS/_tools/bin/openmc"
+if [[ ! -x "$_SCIENCE_OPENMC" ]]; then _SCIENCE_OPENMC="$(command -v openmc || true)"; fi
+
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 PACKAGE_SRC="${OPENMC2DONJON_SRC:-$REPO_ROOT/src}"
-DRAGON_ROOT="${OPENMC2DONJON_ROOT:-/Users/wen/dragon-5.1}"
+DRAGON_ROOT="${OPENMC2DONJON_ROOT:-$_SCIENCE_DRAGON}"
 SOURCE_H5="${SOURCE_H5:-$DRAGON_ROOT/Dragon/data/UOX_5x5_TG6_sym8_multiDom_proc/UOX_5x5_TG6_sym8_multiDom.h5}"
 RUN_DIR="${RUN_DIR:-/private/tmp/openmc2donjon_uox_5x5_tg6}"
 SCATTER_ROW_BALANCE_WARN="${OPENMC2DONJON_SCATTER_ROW_BALANCE_WARN:-5e-2}"
@@ -14,8 +25,8 @@ if [[ -n "$SCATTER_ROW_BALANCE_FAIL" ]]; then
 fi
 
 if [[ -z "${PYTHON_BIN:-}" ]]; then
-  if [[ -x /Users/wen/miniforge3/envs/openmc-dev/bin/python ]]; then
-    PYTHON_BIN=/Users/wen/miniforge3/envs/openmc-dev/bin/python
+  if [[ -x $_SCIENCE_PYTHON ]]; then
+    PYTHON_BIN=$_SCIENCE_PYTHON
   else
     PYTHON_BIN=python3
   fi

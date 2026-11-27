@@ -11,9 +11,16 @@ import sys
 from typing import Any
 
 
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[2]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
 sys.dont_write_bytecode = True
 
-DEFAULT_PACKAGE_SRC = Path("/Users/wen/openmc-workspace/openmc2donjon/src")
+DEFAULT_PACKAGE_SRC = Path(str(_LOCAL_REPO_ROOT / 'src'))
 PACKAGE_SRC = Path(os.environ.get("OPENMC2DONJON_SRC", DEFAULT_PACKAGE_SRC))
 if str(PACKAGE_SRC) not in sys.path:
     sys.path.insert(0, str(PACKAGE_SRC))

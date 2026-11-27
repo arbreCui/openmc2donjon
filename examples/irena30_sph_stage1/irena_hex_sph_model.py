@@ -15,7 +15,7 @@ Three-model SPH route, single-assembly stage:
    reproduces the CE region flux (the ``openmc2donjon`` CE/MG SPH loop).
 
 Local input (not shipped): ``IRENA30_DIR`` (default
-``/Users/wen/openmc-workspace/irena``) providing
+``irena`` under the OpenMC workspace) providing
 ``irena_colorset_assembly_pin/assembly/rnr_assembly.py``.
 """
 
@@ -75,7 +75,8 @@ class RunSettings:
 
 
 def default_irena_dir() -> Path:
-    return Path(os.environ.get("IRENA30_DIR", "/Users/wen/openmc-workspace/irena")).resolve()
+    workspace = Path(os.environ.get("OPENMC_WORKSPACE", Path(__file__).resolve().parents[3]))
+    return Path(os.environ.get("IRENA30_DIR", workspace / "irena")).resolve()
 
 
 def default_case_dir() -> Path:

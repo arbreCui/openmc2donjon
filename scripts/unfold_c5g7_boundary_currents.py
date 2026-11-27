@@ -10,14 +10,20 @@ import h5py
 import numpy as np
 
 
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[1]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
 PITCH = 1.26
 ASSEMBLY_PITCH = 17 * PITCH
 DEFAULT_IN = Path(
-    "/Users/wen/dragon-5.1/Donjon/data/openmc2donjon/c5g7_boundary_currents.h5"
+    str(_LOCAL_DRAGON / 'Donjon/data/openmc2donjon/c5g7_boundary_currents.h5')
 )
 DEFAULT_OUT = Path(
-    "/Users/wen/dragon-5.1/Donjon/data/openmc2donjon/"
-    "c5g7_boundary_currents_full.h5"
+    str(_LOCAL_DRAGON / 'Donjon/data/openmc2donjon/c5g7_boundary_currents_full.h5')
 )
 FULL_SURFACE_NAMES = (
     "x-min out",

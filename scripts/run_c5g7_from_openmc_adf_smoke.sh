@@ -1,12 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Resolve local runtime defaults without an old user's absolute paths.
+_SCIENCE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../" && pwd)"
+_SCIENCE_WORKSPACE="${OPENMC_WORKSPACE:-$(dirname "$_SCIENCE_REPO")}"
+_SCIENCE_PROJECTS="${SCIENTIFIC_PROJECTS:-$(dirname "$_SCIENCE_WORKSPACE")}"
+_SCIENCE_DRAGON="${OPENMC2DONJON_ROOT:-$_SCIENCE_PROJECTS/dragon-5.1}"
+_SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-$_SCIENCE_PROJECTS/_tools/bin/scientific-python}"
+if [[ ! -x "$_SCIENCE_PYTHON" ]]; then _SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-python3}"; fi
+_SCIENCE_OPENMC="$_SCIENCE_PROJECTS/_tools/bin/openmc"
+if [[ ! -x "$_SCIENCE_OPENMC" ]]; then _SCIENCE_OPENMC="$(command -v openmc || true)"; fi
+
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 PACKAGE_SRC="${OPENMC2DONJON_SRC:-$REPO_ROOT/src}"
 DATA_DIR="$REPO_ROOT/examples/donjon_openmc2donjon"
 RUN_DIR="${RUN_DIR:-/private/tmp/openmc2donjon_c5g7_from_openmc_adf_smoke}"
 PYTHON_BIN="${PYTHON_BIN:-python3}"
-C5G7_STATEPOINT="${C5G7_STATEPOINT:-/Users/wen/openmc-workspace/c5g7_converter_test/runs/assembly_p1/statepoint.120.h5}"
+C5G7_STATEPOINT="${C5G7_STATEPOINT:-$_SCIENCE_WORKSPACE/c5g7_converter_test/runs/assembly_p1/statepoint.120.h5}"
 
 ACCEPTED_H5="$DATA_DIR/c5g7_assembly_p1_adf_production.h5"
 FACE_FLUX_H5="$DATA_DIR/c5g7_homogeneous_face_flux_donjon.h5"

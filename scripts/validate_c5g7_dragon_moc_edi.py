@@ -9,11 +9,18 @@ from pathlib import Path
 import re
 
 
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[1]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
 DEFAULT_DECK = Path(
-    "/Users/wen/dragon-5.1/Dragon/data/openmc2donjon/c5g7_moc_region_edi.x2m"
+    str(_LOCAL_DRAGON / 'Dragon/data/openmc2donjon/c5g7_moc_region_edi.x2m')
 )
 DEFAULT_RESULT = Path(
-    "/Users/wen/dragon-5.1/Dragon/Darwin_arm64/c5g7_moc_region_edi.result"
+    str(_LOCAL_DRAGON / 'Dragon/Darwin_arm64/c5g7_moc_region_edi.result')
 )
 DEFAULT_REFERENCE_KEFF = 1.18798
 

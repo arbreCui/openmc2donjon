@@ -13,9 +13,16 @@ from openmc2donjon.macrolib import read_macrolib_ascii
 from openmc2donjon.multicompo import _select_mixtures, read_mgxs_hdf5
 
 
-DEFAULT_MGXS = Path("/Users/wen/openmc-workspace/c5g7_converter_test/mgxs_library.h5")
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[1]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
+DEFAULT_MGXS = Path(str(_LOCAL_WORKSPACE / 'c5g7_converter_test/mgxs_library.h5'))
 DEFAULT_RESULT = Path(
-    "/Users/wen/dragon-5.1/Donjon/Darwin_arm64/openmc2donjon_ncr_smoke.result"
+    str(_LOCAL_DRAGON / 'Donjon/Darwin_arm64/openmc2donjon_ncr_smoke.result')
 )
 
 

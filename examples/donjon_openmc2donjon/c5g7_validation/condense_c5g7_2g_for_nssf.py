@@ -15,7 +15,14 @@ import h5py
 import numpy as np
 
 
-ROOT = Path("/Users/wen/dragon-5.1")
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[3]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
+ROOT = Path(str(_LOCAL_DRAGON))
 DEFAULT_INPUT = ROOT / "Donjon/data/openmc2donjon/c5g7_assembly_p1_adf_production.h5"
 DEFAULT_CURRENTS = ROOT / "Donjon/data/openmc2donjon/c5g7_boundary_currents_mu_full.h5"
 DEFAULT_OUTPUT = ROOT / "Donjon/data/openmc2donjon/c5g7_validation/c5g7pa_2g_nssf_smoke.h5"

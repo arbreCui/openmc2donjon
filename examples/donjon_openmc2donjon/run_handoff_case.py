@@ -16,19 +16,27 @@ import sys
 from typing import Any
 
 
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[2]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
 sys.dont_write_bytecode = True
 
-ROOT = Path(os.environ.get("OPENMC2DONJON_ROOT", "/Users/wen/dragon-5.1"))
+ROOT = _LOCAL_DRAGON.resolve()
 DONJON_DIR = ROOT / "Donjon"
 DATA_DIR = DONJON_DIR / "data/openmc2donjon"
 RUNTIME_IO_DIR = Path(os.environ.get("OPENMC2DONJON_DONJON_IO_DIR", "/tmp/openmc2donjon_io"))
 PACKAGE_SRC = Path(
-    os.environ.get("OPENMC2DONJON_SRC", "/Users/wen/openmc-workspace/openmc2donjon/src")
+    os.environ.get("OPENMC2DONJON_SRC", str(_LOCAL_REPO_ROOT / 'src'))
 )
 if str(PACKAGE_SRC) not in sys.path:
     sys.path.insert(0, str(PACKAGE_SRC))
 
 from convert_mgxs_with_preflight import main as convert_main  # noqa: E402
+from handoff_deck import replace_deck_input  # noqa: E402
 
 
 SCHEMA = "openmc2donjon.handoff-case.v1"
@@ -251,7 +259,7 @@ def maybe_generate_deck(
     if not deck:
         return None
     template = resolve_path(deck["deck_template"])
-    replace_path = str(resolve_path(deck["replace_path"]))
+    replace_path = resolve_path(deck["replace_path"])
     deck_input = prepare_donjon_input(output_path, run_dir, case_name)
     generated = resolve_deck_output_path(
         deck.get("generated_deck", f"{run_dir.name}_{template.name}"),
@@ -261,9 +269,7 @@ def maybe_generate_deck(
     generated.parent.mkdir(parents=True, exist_ok=True)
 
     text = template.read_text(encoding="utf-8")
-    if replace_path not in text:
-        raise ValueError(f"{template}: replace_path not found: {replace_path}")
-    text = text.replace(replace_path, deck_input["file_literal"])
+    text = replace_deck_input(text, DATA_DIR, replace_path, deck_input["file_literal"])
     generated.write_text(text, encoding="utf-8")
     print()
     print("== DONJON deck ==")
@@ -274,7 +280,7 @@ def maybe_generate_deck(
         "deck_template": str(template),
         "generated_deck": str(generated),
         "deck_input": deck_input,
-        "replace_path": replace_path,
+        "replace_path": str(replace_path),
     }
 
 

@@ -26,22 +26,27 @@ import numpy as np
 from openmc2donjon import lcm_ascii as lcm
 
 
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[1]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
 DEFAULT_MGXS = Path(
-    "/Users/wen/openmc-workspace/c5g7_converter_test/mgxs_library_assembly_p1.h5"
+    str(_LOCAL_WORKSPACE / 'c5g7_converter_test/mgxs_library_assembly_p1.h5')
 )
 DEFAULT_CURRENTS = Path(
-    "/Users/wen/dragon-5.1/Donjon/data/openmc2donjon/"
-    "c5g7_boundary_currents_mu_full.h5"
+    str(_LOCAL_DRAGON / 'Donjon/data/openmc2donjon/c5g7_boundary_currents_mu_full.h5')
 )
 DEFAULT_FLUX_DUMP = Path(
-    "/Users/wen/dragon-5.1/Donjon/Darwin_arm64/c5g7ap1_flux_dump.result"
+    str(_LOCAL_DRAGON / 'Donjon/Darwin_arm64/c5g7ap1_flux_dump.result')
 )
 DEFAULT_TRACK_DUMP = Path(
-    "/Users/wen/dragon-5.1/Donjon/Darwin_arm64/c5g7ap1_track_dump.result"
+    str(_LOCAL_DRAGON / 'Donjon/Darwin_arm64/c5g7ap1_track_dump.result')
 )
 DEFAULT_OUT = Path(
-    "/Users/wen/dragon-5.1/Donjon/data/openmc2donjon/"
-    "c5g7_homogeneous_face_flux_donjon.h5"
+    str(_LOCAL_DRAGON / 'Donjon/data/openmc2donjon/c5g7_homogeneous_face_flux_donjon.h5')
 )
 
 PITCH = 1.26

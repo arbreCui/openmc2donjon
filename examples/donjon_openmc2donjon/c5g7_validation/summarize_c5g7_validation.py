@@ -5,6 +5,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import platform
 import re
 from pathlib import Path
 
@@ -15,9 +17,14 @@ from openmc2donjon.macrolib import read_macrolib_ascii
 from openmc2donjon.multicompo import read_mgxs_hdf5
 
 
-ROOT = Path("/Users/wen/dragon-5.1")
-DATA = ROOT / "Donjon/data/openmc2donjon"
-RESULTS = ROOT / "Donjon/Darwin_arm64"
+# Runtime roots follow this checkout; environment variables still override them.
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[3]
+_LOCAL_WORKSPACE = Path(os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+DONJON_DIR = Path(os.environ.get("DONJON_ROOT", _LOCAL_DRAGON / "Donjon"))
+DATA = DONJON_DIR / "data/openmc2donjon"
+RESULTS = DONJON_DIR / f"{platform.system()}_{platform.machine()}"
 
 DEFAULT_MGXS = DATA / "c5g7_assembly_p1_adf_production.h5"
 DEFAULT_MACROLIB_LISTING = RESULTS / "c5g7_adf_production_carrythrough.result"

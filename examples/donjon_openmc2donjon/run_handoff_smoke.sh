@@ -1,11 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="${OPENMC2DONJON_ROOT:-/Users/wen/dragon-5.1}"
+# Resolve local runtime defaults without an old user's absolute paths.
+_SCIENCE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../" && pwd)"
+_SCIENCE_WORKSPACE="${OPENMC_WORKSPACE:-$(dirname "$_SCIENCE_REPO")}"
+_SCIENCE_PROJECTS="${SCIENTIFIC_PROJECTS:-$(dirname "$_SCIENCE_WORKSPACE")}"
+_SCIENCE_DRAGON="${OPENMC2DONJON_ROOT:-$_SCIENCE_PROJECTS/dragon-5.1}"
+_SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-$_SCIENCE_PROJECTS/_tools/bin/scientific-python}"
+if [[ ! -x "$_SCIENCE_PYTHON" ]]; then _SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-python3}"; fi
+_SCIENCE_OPENMC="$_SCIENCE_PROJECTS/_tools/bin/openmc"
+if [[ ! -x "$_SCIENCE_OPENMC" ]]; then _SCIENCE_OPENMC="$(command -v openmc || true)"; fi
+
+
+ROOT="${OPENMC2DONJON_ROOT:-$_SCIENCE_DRAGON}"
 DONJON_DIR="$ROOT/Donjon"
 DATA_DIR="$DONJON_DIR/data/openmc2donjon"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ARCHIVE_DIR="${OPENMC2DONJON_ARCHIVE_DIR:-$DATA_DIR/release_archive}"
-PYTHON_BIN="${PYTHON_BIN:-/opt/homebrew/bin/python3.14}"
+PYTHON_BIN="${PYTHON_BIN:-$_SCIENCE_PYTHON}"
 ORIGINAL_ARGS=("$@")
 ORIGINAL_COMMAND="$0${*:+ $*}"
 
@@ -85,7 +97,7 @@ run_deck() {
   echo "== $label =="
   echo "./rdonjon -q $deck"
   cd "$DONJON_DIR"
-  ./rdonjon -q "$deck"
+  "$PYTHON_BIN" "$SCRIPT_DIR/run_locked_deck.py" "$DONJON_DIR" "$deck"
   cd "$ROOT"
 
   require_path "$result"
@@ -108,7 +120,7 @@ run_manifest_case() {
 
   echo
   echo "== $label =="
-  "$PYTHON_BIN" "$DATA_DIR/run_handoff_case.py" \
+  "$PYTHON_BIN" "$SCRIPT_DIR/run_handoff_case.py" \
     "$DATA_DIR/case_manifests/$manifest" \
     --run-dir "$run_dir" \
     --run-donjon \
@@ -125,7 +137,7 @@ echo "data: $DATA_DIR"
 
 require_path "$DONJON_DIR/rdonjon"
 require_path "$PYTHON_BIN"
-require_path "$DATA_DIR/run_handoff_case.py"
+require_path "$SCRIPT_DIR/run_handoff_case.py"
 require_path "$DATA_DIR/case_manifests/c5g7_production_diffusion.json"
 require_path "$DATA_DIR/c5g7pa.mco"
 require_path "$DATA_DIR/c5g7p2.mco"

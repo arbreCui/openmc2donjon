@@ -1,12 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="${OPENMC2DONJON_ROOT:-/Users/wen/dragon-5.1}"
+# Resolve local runtime defaults without an old user's absolute paths.
+_SCIENCE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../" && pwd)"
+_SCIENCE_WORKSPACE="${OPENMC_WORKSPACE:-$(dirname "$_SCIENCE_REPO")}"
+_SCIENCE_PROJECTS="${SCIENTIFIC_PROJECTS:-$(dirname "$_SCIENCE_WORKSPACE")}"
+_SCIENCE_DRAGON="${OPENMC2DONJON_ROOT:-$_SCIENCE_PROJECTS/dragon-5.1}"
+_SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-$_SCIENCE_PROJECTS/_tools/bin/scientific-python}"
+if [[ ! -x "$_SCIENCE_PYTHON" ]]; then _SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-python3}"; fi
+_SCIENCE_OPENMC="$_SCIENCE_PROJECTS/_tools/bin/openmc"
+if [[ ! -x "$_SCIENCE_OPENMC" ]]; then _SCIENCE_OPENMC="$(command -v openmc || true)"; fi
+
+
+ROOT="${OPENMC2DONJON_ROOT:-$_SCIENCE_DRAGON}"
 DONJON_DIR="$ROOT/Donjon"
 DATA_DIR="$DONJON_DIR/data/openmc2donjon"
-PACKAGE_SRC="${OPENMC2DONJON_SRC:-/Users/wen/openmc-workspace/openmc2donjon/src}"
+PACKAGE_SRC="${OPENMC2DONJON_SRC:-$_SCIENCE_REPO/src}"
 ARCHIVE_DIR="${OPENMC2DONJON_ARCHIVE_DIR:-$DATA_DIR/release_archive}"
-PYTHON_BIN="${PYTHON_BIN:-/opt/homebrew/bin/python3.14}"
+PYTHON_BIN="${PYTHON_BIN:-$_SCIENCE_PYTHON}"
 RUN_BASE="${RUN_BASE:-$DATA_DIR/fresh_pipeline_runs}"
 OUTPUT_BASE="${OUTPUT_BASE:-/private/tmp}"
 ORIGINAL_ARGS=("$@")
@@ -106,7 +117,8 @@ make_fresh_deck() {
   local old_path="$2"
   local new_path="$3"
   local output_deck="$4"
-  sed "s|$old_path|$new_path|g" "$source_deck" > "$output_deck"
+  "$PYTHON_BIN" "$_SCIENCE_REPO/examples/donjon_openmc2donjon/handoff_deck.py" \
+    "$source_deck" "$output_deck" "$DATA_DIR" "$old_path" "$new_path"
   echo "fresh deck: $output_deck"
 }
 

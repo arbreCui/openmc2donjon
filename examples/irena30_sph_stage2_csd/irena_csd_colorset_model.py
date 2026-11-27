@@ -18,7 +18,7 @@ universe's outer catch-all sodium is included in the homogenization volume.
 Local inputs (not shipped):
 
 - ``IRENA_CE_COMPARE_DIR`` (default
-  ``/Users/wen/dragon-5.1/Dragon/irena_core/colorset_rebuild_20260527/ce_compare``)
+  ``Dragon/irena_core/colorset_rebuild_20260527/ce_compare`` under the DRAGON checkout)
 - CE nuclear data via ``OPENMC_CROSS_SECTIONS``
 """
 
@@ -143,12 +143,11 @@ class RunSettings:
 
 
 def default_ce_compare_dir() -> Path:
-    return Path(
-        os.environ.get(
-            "IRENA_CE_COMPARE_DIR",
-            "/Users/wen/dragon-5.1/Dragon/irena_core/colorset_rebuild_20260527/ce_compare",
-        )
-    ).resolve()
+    workspace = Path(os.environ.get("OPENMC_WORKSPACE", Path(__file__).resolve().parents[3]))
+    projects = Path(os.environ.get("SCIENTIFIC_PROJECTS", workspace.parent))
+    dragon = Path(os.environ.get("OPENMC2DONJON_ROOT", projects / "dragon-5.1"))
+    default = dragon / "Dragon/irena_core/colorset_rebuild_20260527/ce_compare"
+    return Path(os.environ.get("IRENA_CE_COMPARE_DIR", default)).resolve()
 
 
 def default_case_dir() -> Path:

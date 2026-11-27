@@ -13,10 +13,19 @@ from typing import Any
 import h5py
 
 
-ROOT = Path("/Users/wen/dragon-5.1")
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[2]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
+ROOT = Path(str(_LOCAL_DRAGON))
 DATA = ROOT / "Donjon/data/openmc2donjon"
 VERSION_FILE = DATA / "VERSION"
 DEFAULT_MANIFEST = DATA / "accepted_baseline_manifest.json"
+# The locked v2 manifest records result listings under the original checkout.
+ARCHIVED_DONJON_DIR = Path("/Users/wen/dragon-5.1/Donjon")
 SCHEMA = "openmc2donjon.accepted-baseline.v2"
 DECISION = "c5g7_assembly_wise_baseline_locked"
 KEFF_TOL = 5.0e-10
@@ -82,7 +91,8 @@ def artifact_checks(manifest: dict[str, Any]) -> list[Check]:
         Check("C5G7 MULTICOMPO exists", resolve(c5g7["production_mco"]).is_file(), c5g7["production_mco"]),
     ]
     for label, row in c5g7["results"].items():
-        checks.append(Check(f"C5G7 result exists: {label}", resolve(row["path"]).is_file(), row["path"]))
+        listing = resolve(row["path"])
+        checks.append(Check(f"C5G7 result exists: {label}", listing.is_file(), str(listing)))
     return checks
 
 
@@ -212,9 +222,9 @@ def load_json(path: Path) -> dict[str, Any]:
 
 def resolve(raw: str) -> Path:
     path = Path(raw)
-    if not path.is_absolute():
-        path = DATA / path
-    return path
+    if path.is_relative_to(ARCHIVED_DONJON_DIR):
+        return ROOT / "Donjon" / path.relative_to(ARCHIVED_DONJON_DIR)
+    return DATA / path
 
 
 if __name__ == "__main__":

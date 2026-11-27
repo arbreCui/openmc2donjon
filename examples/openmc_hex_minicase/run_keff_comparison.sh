@@ -1,9 +1,20 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Resolve local runtime defaults without an old user's absolute paths.
+_SCIENCE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../" && pwd)"
+_SCIENCE_WORKSPACE="${OPENMC_WORKSPACE:-$(dirname "$_SCIENCE_REPO")}"
+_SCIENCE_PROJECTS="${SCIENTIFIC_PROJECTS:-$(dirname "$_SCIENCE_WORKSPACE")}"
+_SCIENCE_DRAGON="${OPENMC2DONJON_ROOT:-$_SCIENCE_PROJECTS/dragon-5.1}"
+_SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-$_SCIENCE_PROJECTS/_tools/bin/scientific-python}"
+if [[ ! -x "$_SCIENCE_PYTHON" ]]; then _SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-python3}"; fi
+_SCIENCE_OPENMC="$_SCIENCE_PROJECTS/_tools/bin/openmc"
+if [[ ! -x "$_SCIENCE_OPENMC" ]]; then _SCIENCE_OPENMC="$(command -v openmc || true)"; fi
+
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 EXAMPLE_DIR="$REPO_ROOT/examples/openmc_hex_minicase"
-DRAGON_ROOT="${OPENMC2DONJON_ROOT:-/Users/wen/dragon-5.1}"
+DRAGON_ROOT="${OPENMC2DONJON_ROOT:-$_SCIENCE_DRAGON}"
 DONJON_DIR="$DRAGON_ROOT/Donjon"
 DATA_DIR="${OPENMC2DONJON_DATA_DIR:-$DONJON_DIR/data/openmc2donjon}"
 PACKAGE_SRC="${OPENMC2DONJON_SRC:-$REPO_ROOT/src}"
@@ -24,7 +35,7 @@ Run the OpenMC hex minicase, export its MGXS statepoint to L_MULTICOMPO,
 consume that file through DONJON NCR + TRIVAC diffusion, and compare k-eff.
 
 Environment overrides:
-  OPENMC2DONJON_ROOT              default /Users/wen/dragon-5.1
+  OPENMC2DONJON_ROOT              default $_SCIENCE_DRAGON
   OPENMC2DONJON_DATA_DIR          default $OPENMC2DONJON_ROOT/Donjon/data/openmc2donjon
   OPENMC2DONJON_SRC               default repo src/
   RUN_BASE                        default $OPENMC2DONJON_DATA_DIR/openmc_hex_minicase_keff_runs
@@ -52,8 +63,8 @@ while [[ $# -gt 0 ]]; do
 done
 
 if [[ -z "$PYTHON_BIN" ]]; then
-  if [[ -x /Users/wen/miniforge3/envs/openmc-dev/bin/python ]]; then
-    PYTHON_BIN=/Users/wen/miniforge3/envs/openmc-dev/bin/python
+  if [[ -x $_SCIENCE_PYTHON ]]; then
+    PYTHON_BIN=$_SCIENCE_PYTHON
   else
     PYTHON_BIN=python3
   fi

@@ -10,19 +10,27 @@ from pathlib import Path
 import sys
 
 
+# Runtime roots follow this checkout; environment variables still override them.
+import os as _local_os
+_LOCAL_REPO_ROOT = Path(__file__).resolve().parents[2]
+_LOCAL_WORKSPACE = Path(_local_os.environ.get("OPENMC_WORKSPACE", _LOCAL_REPO_ROOT.parent))
+_LOCAL_PROJECTS = Path(_local_os.environ.get("SCIENTIFIC_PROJECTS", _LOCAL_WORKSPACE.parent))
+_LOCAL_DRAGON = Path(_local_os.environ.get("OPENMC2DONJON_ROOT", _LOCAL_PROJECTS / "dragon-5.1"))
+
 sys.dont_write_bytecode = True
 
-ROOT = Path(os.environ.get("OPENMC2DONJON_ROOT", "/Users/wen/dragon-5.1"))
+ROOT = _LOCAL_DRAGON.resolve()
 DONJON_DIR = ROOT / "Donjon"
 DATA_DIR = DONJON_DIR / "data/openmc2donjon"
 MANIFEST_DIR = DATA_DIR / "case_manifests"
 PACKAGE_SRC = Path(
-    os.environ.get("OPENMC2DONJON_SRC", "/Users/wen/openmc-workspace/openmc2donjon/src")
+    os.environ.get("OPENMC2DONJON_SRC", str(_LOCAL_REPO_ROOT / 'src'))
 )
 if str(PACKAGE_SRC) not in sys.path:
     sys.path.insert(0, str(PACKAGE_SRC))
 
 from validate_mgxs_input_contract import output_name_issue  # noqa: E402
+from handoff_deck import replace_deck_input  # noqa: E402
 
 
 CASE_SCHEMA = "openmc2donjon.handoff-case.v1"
@@ -122,11 +130,16 @@ def validate_manifest(path: Path) -> list[tuple[str, bool, str]]:
     deck = data.get("donjon", {})
     if deck:
         template = resolve_data_path(str(deck.get("deck_template", "")))
-        replace_path = str(resolve_data_path(str(deck.get("replace_path", ""))))
+        replace_path = resolve_data_path(str(deck.get("replace_path", "")))
         add("DONJON deck template exists", template.is_file(), str(template))
-        add("DONJON replace_path is absolute data path", replace_path.startswith(str(DATA_DIR)), replace_path)
+        add("DONJON replace_path is absolute data path", replace_path.is_relative_to(DATA_DIR), str(replace_path))
         text = template.read_text(encoding="utf-8", errors="replace") if template.is_file() else ""
-        add("DONJON replace_path occurs in template", replace_path in text, replace_path)
+        try:
+            replace_deck_input(text, DATA_DIR, replace_path, str(replace_path))
+        except ValueError as exc:
+            add("DONJON replace_path occurs in template", False, str(exc))
+        else:
+            add("DONJON replace_path occurs in template", True, str(replace_path))
         add("expected keff is recorded", "expected_keff" in deck, str(deck.get("expected_keff")))
         add("keff tolerance is recorded", "keff_tolerance" in deck, str(deck.get("keff_tolerance")))
         generated = resolve_deck_output_path(

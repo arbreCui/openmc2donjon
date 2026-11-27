@@ -1,11 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT="${OPENMC2DONJON_ROOT:-/Users/wen/dragon-5.1}"
-DATA_DIR="$ROOT/Donjon/data/openmc2donjon"
-PACKAGE_SRC="${OPENMC2DONJON_SRC:-/Users/wen/openmc-workspace/openmc2donjon/src}"
-PYTHON_BIN="${PYTHON_BIN:-/opt/homebrew/bin/python3.14}"
-PYTEST_PYTHON="${PYTEST_PYTHON:-/Users/wen/miniforge3/envs/openmc-dev/bin/python}"
+# Resolve local runtime defaults without an old user's absolute paths.
+_SCIENCE_REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../" && pwd)"
+_SCIENCE_WORKSPACE="${OPENMC_WORKSPACE:-$(dirname "$_SCIENCE_REPO")}"
+_SCIENCE_PROJECTS="${SCIENTIFIC_PROJECTS:-$(dirname "$_SCIENCE_WORKSPACE")}"
+_SCIENCE_DRAGON="${OPENMC2DONJON_ROOT:-$_SCIENCE_PROJECTS/dragon-5.1}"
+_SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-$_SCIENCE_PROJECTS/_tools/bin/scientific-python}"
+if [[ ! -x "$_SCIENCE_PYTHON" ]]; then _SCIENCE_PYTHON="${SCIENTIFIC_PYTHON:-python3}"; fi
+_SCIENCE_OPENMC="$_SCIENCE_PROJECTS/_tools/bin/openmc"
+if [[ ! -x "$_SCIENCE_OPENMC" ]]; then _SCIENCE_OPENMC="$(command -v openmc || true)"; fi
+
+
+ROOT="${OPENMC2DONJON_ROOT:-$_SCIENCE_DRAGON}"
+DONJON_DIR="${DONJON_ROOT:-$ROOT/Donjon}"
+DATA_DIR="$DONJON_DIR/data/openmc2donjon"
+C5G7_ACCEPTANCE="$_SCIENCE_REPO/examples/donjon_openmc2donjon/c5g7_validation/run_acceptance.sh"
+PACKAGE_SRC="${OPENMC2DONJON_SRC:-$_SCIENCE_REPO/src}"
+if [[ -n "${VIRTUAL_ENV:-}" && -z "${SCIENTIFIC_PYTHON:-}" ]]; then
+  _SCIENCE_PYTHON="$VIRTUAL_ENV/bin/python"
+fi
+export PYTHON_BIN="${PYTHON_BIN:-$_SCIENCE_PYTHON}"
+PYTEST_PYTHON="${PYTEST_PYTHON:-$PYTHON_BIN}"
 PYTEST_CACHE="${PYTEST_CACHE:-/private/tmp/openmc2donjon_pytest_cache}"
 RUN_DIR="${RUN_DIR:-/private/tmp/openmc2donjon_acceptance}"
 ARCHIVE_DIR="${OPENMC2DONJON_ARCHIVE_DIR:-$DATA_DIR/release_archive}"
@@ -102,9 +118,8 @@ echo "run_dir: $RUN_DIR"
 echo "c5g7_donjon: $C5G7_DONJON"
 
 mkdir -p "$RUN_DIR"
-require_path "$PYTHON_BIN"
 require_path "$PACKAGE_SRC/openmc2donjon/cli.py"
-require_path "$DATA_DIR/c5g7_validation/run_acceptance.sh"
+require_path "$C5G7_ACCEPTANCE"
 
 echo
 echo "== Converter package smoke =="
@@ -114,10 +129,9 @@ echo "CLI version OK: $RUN_DIR/openmc2donjon_cli_version.txt"
 echo "CLI help OK: $RUN_DIR/openmc2donjon_cli_help.txt"
 
 if [[ "$RUN_TESTS" -eq 1 ]]; then
-  require_path "$PYTEST_PYTHON"
   "$PYTEST_PYTHON" -m pytest -q \
     -o "cache_dir=$PYTEST_CACHE" \
-    /Users/wen/openmc-workspace/openmc2donjon/tests
+    "$_SCIENCE_REPO/tests"
 else
   echo "pytest smoke skipped"
 fi
@@ -130,10 +144,10 @@ if [[ "$C5G7_DONJON" -eq 0 ]]; then
 fi
 if [[ "${#c5g7_args[@]}" -gt 0 ]]; then
   OPENMC2DONJON_CAPTURE_LOG=0 RUN_DIR="$RUN_DIR/c5g7" \
-    bash "$DATA_DIR/c5g7_validation/run_acceptance.sh" "${c5g7_args[@]}"
+    bash "$C5G7_ACCEPTANCE" "${c5g7_args[@]}"
 else
   OPENMC2DONJON_CAPTURE_LOG=0 RUN_DIR="$RUN_DIR/c5g7" \
-    bash "$DATA_DIR/c5g7_validation/run_acceptance.sh"
+    bash "$C5G7_ACCEPTANCE"
 fi
 
 echo
