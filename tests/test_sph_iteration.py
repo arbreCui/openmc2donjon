@@ -1953,6 +1953,180 @@ class SphIterationTests(unittest.TestCase):
                 "(openmc_ce_reference_flux / normalized_openmc_mg_flux) ** damping",
             )
 
+    def test_group_normalization_defaults_to_none(self) -> None:
+        for build_parser, flux_flag in (
+            (build_make_openmc_sph_sidecar_parser, "--mg-flux"),
+            (build_make_sph_update_table_parser, "--low-order-flux"),
+        ):
+            args = build_parser().parse_args(
+                ["mgxs.h5", "-o", "out", "--reference-flux", "ce.h5", flux_flag, "mg.h5"]
+            )
+            self.assertEqual(args.group_normalization, "none")
+        for function in (create_openmc_sph_sidecar, create_sph_update_table):
+            parameters = inspect.signature(function).parameters
+            self.assertEqual(parameters["group_normalization"].default, "none")
+
+    def test_flux_volume_group_normalization_fixes_each_group_level(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            mgxs = root / "mgxs.h5"
+            reference_flux = root / "reference_flux.csv"
+            mg_flux = root / "mg_flux.csv"
+            plain_table = root / "plain.csv"
+            normalized_table = root / "normalized.csv"
+            summary = root / "summary.json"
+            write_mgxs(mgxs)
+            reference = np.asarray([[2.0, 1.0], [4.0, 3.0]])
+            _write_flux_csv(reference_flux, reference)
+            _write_flux_csv(mg_flux, np.asarray([[3.0, 1.0], [3.0, 7.0]]))
+            common = {
+                "reference_flux": reference_flux,
+                "low_order_flux": mg_flux,
+                "flux_normalization": "none",
+                "sph_target": "rate",
+            }
+
+            create_sph_update_table(mgxs, plain_table, **common)
+            report = create_sph_update_table(
+                mgxs,
+                normalized_table,
+                group_normalization="flux-volume",
+                summary_json=summary,
+                **common,
+            )
+
+            plain = _read_sph_table(plain_table)
+            normalized = _read_sph_table(normalized_table)
+            # Group 1 already satisfies the condition; group 2 is halved.
+            np.testing.assert_allclose(plain, [[1.5, 1.0], [0.75, 7.0 / 3.0]])
+            np.testing.assert_allclose(normalized, [[1.5, 0.5], [0.75, 7.0 / 6.0]])
+            np.testing.assert_allclose(
+                np.sum(normalized * reference, axis=0),
+                np.sum(reference, axis=0),
+            )
+            np.testing.assert_allclose(normalized[0] / normalized[1], plain[0] / plain[1])
+            self.assertEqual(report.group_normalization, "flux-volume")
+            self.assertAlmostEqual(report.group_normalization_factor_minimum, 0.5)
+            self.assertAlmostEqual(report.group_normalization_factor_maximum, 1.0)
+            payload = json.loads(summary.read_text(encoding="utf-8"))
+            self.assertEqual(payload["group_normalization"], "flux-volume")
+
+    def test_flux_volume_group_normalization_removes_per_group_scale_freedom(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            mgxs = root / "mgxs.h5"
+            reference_flux = root / "reference_flux.csv"
+            write_mgxs(mgxs)
+            _write_flux_csv(reference_flux, np.asarray([[2.0, 1.0], [4.0, 3.0]]))
+            base_mg = np.asarray([[3.0, 1.0], [3.0, 7.0]])
+            tables = {}
+            for label, group_scale in (("base", (1.0, 1.0)), ("scaled", (2.0, 5.0))):
+                mg_flux = root / f"mg_{label}.csv"
+                _write_flux_csv(mg_flux, base_mg * np.asarray(group_scale)[None, :])
+                for normalization in ("none", "flux-volume"):
+                    table = root / f"{label}_{normalization}.csv"
+                    create_sph_update_table(
+                        mgxs,
+                        table,
+                        reference_flux=reference_flux,
+                        low_order_flux=mg_flux,
+                        flux_normalization="none",
+                        group_normalization=normalization,
+                    )
+                    tables[(label, normalization)] = _read_sph_table(table)
+
+            # A per-group rescaling of the MG flux moves each group's level
+            # without the condition, and leaves the factors unchanged with it.
+            np.testing.assert_allclose(
+                tables[("scaled", "none")],
+                tables[("base", "none")] * np.asarray([2.0, 5.0])[None, :],
+            )
+            np.testing.assert_allclose(
+                tables[("scaled", "flux-volume")],
+                tables[("base", "flux-volume")],
+            )
+
+    def test_group_normalization_rejects_exempt_bins_and_unknown_modes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            mgxs = root / "mgxs.h5"
+            reference_flux = root / "reference_flux.csv"
+            mg_flux = root / "mg_flux.csv"
+            write_mgxs(mgxs)
+            _write_flux_csv(reference_flux, np.asarray([[2.0, 1.0], [4.0, 3.0]]))
+            _write_flux_csv(mg_flux, np.asarray([[3.0, 1.0], [3.0, 7.0]]))
+            common = {
+                "reference_flux": reference_flux,
+                "low_order_flux": mg_flux,
+                "flux_normalization": "none",
+            }
+            cases = (
+                ({"group_normalization": "flux-volume", "freeze_groups": (2,)}, "group-normalization"),
+                ({"group_normalization": "flux-volume", "flux_floor_rel": 0.5}, "group-normalization"),
+                ({"group_normalization": "flux-volume", "clip_min": 0.5}, "group-normalization"),
+                ({"group_normalization": "selengut"}, "group-normalization must be one of"),
+            )
+            for index, (options, message) in enumerate(cases):
+                output = root / f"rejected_{index}.csv"
+                with self.subTest(options=options):
+                    with self.assertRaisesRegex(ValueError, message):
+                        create_sph_update_table(mgxs, output, **common, **options)
+                    self.assertFalse(output.exists())
+
+    def test_cli_openmc_sph_sidecar_records_group_normalization(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            mgxs = root / "mgxs.h5"
+            reference_flux = root / "reference_flux.csv"
+            mg_flux = root / "mg_flux.csv"
+            sidecar = root / "sph.h5"
+            summary = root / "summary.json"
+            write_mgxs(mgxs)
+            _write_flux_csv(reference_flux, np.asarray([[2.0, 1.0], [4.0, 3.0]]))
+            _write_flux_csv(mg_flux, np.asarray([[3.0, 1.0], [3.0, 7.0]]))
+
+            self.assertEqual(
+                cli_main(
+                    [
+                        "make-openmc-sph-sidecar",
+                        str(mgxs),
+                        "-o",
+                        str(sidecar),
+                        "--reference-flux",
+                        str(reference_flux),
+                        "--mg-flux",
+                        str(mg_flux),
+                        "--flux-normalization",
+                        "none",
+                        "--group-normalization",
+                        "flux-volume",
+                        "--summary-json",
+                        str(summary),
+                    ]
+                ),
+                0,
+            )
+
+            with h5py.File(sidecar, "r") as h5:
+                np.testing.assert_allclose(
+                    h5["sph"][:],
+                    np.asarray([[1.5, 0.5], [0.75, 7.0 / 6.0]]),
+                )
+                value = h5.attrs["sph_group_normalization"]
+                if isinstance(value, bytes):
+                    value = value.decode("utf-8")
+                self.assertEqual(value, "flux-volume")
+            payload = json.loads(summary.read_text(encoding="utf-8"))
+            self.assertEqual(payload["group_normalization"], "flux-volume")
+
+
+def _write_flux_csv(path: Path, values: np.ndarray) -> None:
+    rows = ["mixture,group,flux"]
+    for mixture, row in zip(("fuel", "moderator"), np.asarray(values, dtype=float), strict=True):
+        for group, value in enumerate(row, start=1):
+            rows.append(f"{mixture},{group},{float(value)!r}")
+    path.write_text("\n".join(rows) + "\n", encoding="utf-8")
+
 
 def _read_sph_table_by_label(path: Path) -> dict[tuple[str, int], float]:
     rows = path.read_text(encoding="utf-8").strip().splitlines()[1:]

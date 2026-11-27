@@ -47,6 +47,7 @@ def create_openmc_sph_sidecar(
     flux_floor_rel: float | None = None,
     freeze_groups: tuple[int, ...] | None = None,
     tie_mixture_groups: tuple[tuple[str, ...], ...] | None = None,
+    group_normalization: str = "none",
     require_reference_flux_std_dev: bool = False,
     max_reference_flux_std_dev_rel: float | None = None,
     require_mg_flux_std_dev: bool = False,
@@ -107,6 +108,7 @@ def create_openmc_sph_sidecar(
         flux_floor_rel=flux_floor_rel,
         freeze_groups=freeze_groups,
         tie_mixture_groups=tie_mixture_groups,
+        group_normalization=group_normalization,
         require_reference_flux_std_dev=require_reference_flux_std_dev,
         max_reference_flux_std_dev_rel=max_reference_flux_std_dev_rel,
         require_low_order_flux_std_dev=require_mg_flux_std_dev,
@@ -187,6 +189,7 @@ def _write_physics_provenance(
             separators=(",", ":"),
         )
         h5.attrs["sph_tied_bin_count"] = update.tied_bin_count
+        h5.attrs["sph_group_normalization"] = update.group_normalization
         h5.attrs["sph_clipped_count"] = update.clipped_count
         for name, value in source_bindings.items():
             if value is not None:
@@ -423,6 +426,7 @@ def write_summary(path: Path, report: OpenmcSphSidecarReport) -> None:
         "frozen_group_bin_count": report.update.frozen_group_bin_count,
         "tie_mixture_groups": [list(group) for group in report.update.tie_mixture_groups],
         "tied_bin_count": report.update.tied_bin_count,
+        "group_normalization": report.update.group_normalization,
         "normalization_factor": report.update.normalization_factor,
         "sph_min": report.sidecar.sph_min,
         "sph_max": report.sidecar.sph_max,

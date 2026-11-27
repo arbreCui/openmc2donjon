@@ -11,6 +11,15 @@ machine-readable index; cross-reference the release notes for context.
 
 ## [Unreleased]
 
+- Added an opt-in `--group-normalization flux-volume` to
+  `make-openmc-sph-sidecar` and `make-sph-update-table`. With zero net
+  leakage (reflective or white boundaries) the rate-preserving fixed point
+  leaves one free parameter per group; the option rescales each group after
+  the update so that `sum_d SPH * phi_ref = sum_d phi_ref`, keeping the
+  region-to-region ratios. It is recorded as `sph_group_normalization` in the
+  sidecar and summary, refuses identity/floor/frozen/clipped bins, and must
+  not be used with a vacuum boundary. The default `none` keeps the previous
+  behaviour.
 - Fixed SPH scattering-axis resolution to share Converter's inherited/alias
   and unambiguous-shape rules while preserving the stored layout. Legacy
   sidecars without an input hash are now reported as unbound, not verified;

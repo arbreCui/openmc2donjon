@@ -28,6 +28,7 @@ from ..sph_augment import (
 )
 from ..sph_iteration import (
     FLUX_NORMALIZATIONS,
+    GROUP_NORMALIZATIONS,
     SPH_TARGETS,
     ZERO_FLUX_POLICIES,
     create_sph_update_table,
@@ -177,6 +178,7 @@ def build_make_openmc_sph_sidecar_parser() -> argparse.ArgumentParser:
             "diagnostic studies (default: auto)"
         ),
     )
+    _add_group_normalization_argument(parser)
     parser.add_argument(
         "--sph-target",
         choices=SPH_TARGETS,
@@ -536,6 +538,7 @@ def build_make_sph_update_table_parser() -> argparse.ArgumentParser:
             "diagnostic studies (default: auto)"
         ),
     )
+    _add_group_normalization_argument(parser)
     parser.add_argument(
         "--sph-target",
         choices=SPH_TARGETS,
@@ -670,6 +673,7 @@ def make_sph_update_table_handler(args: argparse.Namespace) -> int:
             clip_max=args.clip_max,
             flux_normalization=args.flux_normalization,
             sph_target=args.sph_target,
+            group_normalization=args.group_normalization,
             source_label=args.source_label,
             force=args.force,
             summary_json=args.summary_json,
@@ -677,6 +681,21 @@ def make_sph_update_table_handler(args: argparse.Namespace) -> int:
     except USER_FACING_EXCEPTIONS as exc:
         exit_with_command_error(parser, "make-sph-update-table", exc)
     return 0
+
+
+def _add_group_normalization_argument(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--group-normalization",
+        choices=GROUP_NORMALIZATIONS,
+        default="none",
+        help=(
+            "per-group SPH normalization: flux-volume rescales each group so "
+            "that sum_d SPH*phi_ref = sum_d phi_ref, fixing the one free "
+            "parameter per group that the rate fixed point leaves when the "
+            "model has zero net leakage (reflective or white boundaries); "
+            "do not use it with a vacuum boundary (default: none)"
+        ),
+    )
 
 
 def _parse_freeze_groups(raw: str | None) -> tuple[int, ...] | None:
@@ -724,6 +743,7 @@ def make_openmc_sph_sidecar_handler(args: argparse.Namespace) -> int:
             flux_floor_rel=args.flux_floor_rel,
             freeze_groups=_parse_freeze_groups(args.freeze_groups),
             tie_mixture_groups=_parse_tie_mixture_groups(args.tie_mixtures),
+            group_normalization=args.group_normalization,
             require_reference_flux_std_dev=args.require_reference_flux_std_dev,
             max_reference_flux_std_dev_rel=args.max_reference_flux_std_dev_rel,
             require_mg_flux_std_dev=args.require_mg_flux_std_dev,

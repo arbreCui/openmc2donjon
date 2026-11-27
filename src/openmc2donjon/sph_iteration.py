@@ -22,6 +22,7 @@ PASS_DECISION = "openmc2donjon_sph_iteration_table_passed"
 FLUX_NORMALIZATIONS = ("none", "total", "power", "auto")
 SPH_TARGETS = ("flux", "rate")
 ZERO_FLUX_POLICIES = ("reject", "identity")
+GROUP_NORMALIZATIONS = ("none", "flux-volume")
 H_FACTOR_DATASETS = (
     "h_factor",
     "H-FACTOR",
@@ -115,6 +116,9 @@ class SphUpdateTableReport:
     worst_residual_bins: tuple[SphUpdateBinDiagnostic, ...]
     clipped_bins: tuple[SphUpdateBinDiagnostic, ...]
     source_label: str
+    group_normalization: str = "none"
+    group_normalization_factor_minimum: float | None = None
+    group_normalization_factor_maximum: float | None = None
 
 
 def create_sph_update_table(
@@ -133,6 +137,7 @@ def create_sph_update_table(
     flux_floor_rel: float | None = None,
     freeze_groups: tuple[int, ...] | None = None,
     tie_mixture_groups: tuple[tuple[str, ...], ...] | None = None,
+    group_normalization: str = "none",
     require_reference_flux_std_dev: bool = False,
     max_reference_flux_std_dev_rel: float | None = None,
     require_low_order_flux_std_dev: bool = False,
@@ -164,6 +169,17 @@ def create_sph_update_table(
     rates are scale-invariant there), so use ``freeze_groups`` or
     ``flux_floor_rel`` for isolated or weakly-coupled bins.
 
+    More generally, with zero net leakage (reflective or white boundaries)
+    the group-wise neutron balance makes one rate condition per group
+    redundant, so the rate fixed point is defined only up to one free
+    parameter per group.  ``group_normalization="flux-volume"`` fixes it, as
+    the classical SPH normalization does, by rescaling every group after the
+    update so that ``sum_d sph[d, g] * reference_flux[d, g]`` equals
+    ``sum_d reference_flux[d, g]``.  Ratios between regions inside a group
+    are unchanged.  Use it only for zero-net-leakage models: with a vacuum
+    boundary the fixed point is already unique and the condition would
+    conflict with it.  The default ``"none"`` keeps the previous behaviour.
+
     ``sph_target="flux"`` is retained for explicit diagnostic studies.  It
     matches the corrected low-order flux to the reference:
 
@@ -189,6 +205,9 @@ def create_sph_update_table(
     if zero_flux_policy not in ZERO_FLUX_POLICIES:
         allowed = ", ".join(ZERO_FLUX_POLICIES)
         raise ValueError(f"--zero-flux-policy must be one of: {allowed}")
+    if group_normalization not in GROUP_NORMALIZATIONS:
+        allowed = ", ".join(GROUP_NORMALIZATIONS)
+        raise ValueError(f"--group-normalization must be one of: {allowed}")
     _validate_update_options(
         damping=damping,
         clip_min=clip_min,
@@ -241,6 +260,13 @@ def create_sph_update_table(
     # raw_update 1.0 through the update and are exempt from positivity and
     # std-dev gates.
     frozen_mask = _union_masks(identity_mask, exempt_mask)
+    if group_normalization != "none" and (
+        frozen_mask is not None or clip_min is not None or clip_max is not None
+    ):
+        raise ValueError(
+            f"--group-normalization {group_normalization} cannot be combined with "
+            "identity, floor, frozen-group, or clipped bins"
+        )
     if frozen_mask is not None:
         reference = replace(
             reference,
@@ -327,6 +353,12 @@ def create_sph_update_table(
         exclude=_union_masks(identity_mask, frozen_groups_mask),
     )
     unclipped = previous.values * np.power(raw_update, float(damping))
+    group_factors: np.ndarray | None = None
+    if group_normalization == "flux-volume":
+        unclipped, group_factors = _flux_volume_group_normalization(
+            unclipped,
+            reference_flux=reference.values,
+        )
     updated = unclipped.copy()
     clipped_mask = np.zeros_like(updated, dtype=bool)
     if clip_min is not None or clip_max is not None:
@@ -406,6 +438,13 @@ def create_sph_update_table(
         worst_residual_bins=worst_residual_bins,
         clipped_bins=clipped_bins,
         source_label=source_label,
+        group_normalization=group_normalization,
+        group_normalization_factor_minimum=None
+        if group_factors is None
+        else float(np.min(group_factors)),
+        group_normalization_factor_maximum=None
+        if group_factors is None
+        else float(np.max(group_factors)),
     )
     print_report(report)
     if summary_json is not None:
@@ -473,6 +512,13 @@ def print_report(report: SphUpdateTableReport) -> None:
             "  flux_normalization: "
             f"{report.flux_normalization} factor={report.normalization_factor:g} "
             f"weights={report.normalization_weight_source}"
+        )
+    if report.group_normalization != "none":
+        print(
+            "  group_normalization: "
+            f"{report.group_normalization} factors="
+            f"{report.group_normalization_factor_minimum:g}.."
+            f"{report.group_normalization_factor_maximum:g}"
         )
     print(
         "  update range: "
@@ -543,6 +589,9 @@ def write_summary(path: Path, report: SphUpdateTableReport) -> None:
         "frozen_group_bin_count": report.frozen_group_bin_count,
         "tie_mixture_groups": [list(group) for group in report.tie_mixture_groups],
         "tied_bin_count": report.tied_bin_count,
+        "group_normalization": report.group_normalization,
+        "group_normalization_factor_minimum": report.group_normalization_factor_minimum,
+        "group_normalization_factor_maximum": report.group_normalization_factor_maximum,
         "diagnostic_bin_limit": DIAGNOSTIC_BIN_LIMIT,
         "worst_residual_bins": [
             _bin_diagnostic_payload(item) for item in report.worst_residual_bins
@@ -1167,6 +1216,33 @@ def _load_wide_csv(
     if missing:
         raise ValueError(f"{label} CSV is missing mixture(s): {', '.join(missing)}")
     return np.stack([values[name] for name in mixture_names])
+
+
+def _flux_volume_group_normalization(
+    sph: np.ndarray,
+    *,
+    reference_flux: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Rescale each group so that ``sum_d sph * reference_flux = sum_d reference_flux``.
+
+    With zero net leakage the rate fixed point leaves one free parameter per
+    group; this flux-volume condition fixes it.  Each group is multiplied by
+    one scalar, so region-to-region ratios inside a group are preserved.
+    """
+
+    reference_total = np.sum(reference_flux, axis=0)
+    weighted_total = np.sum(sph * reference_flux, axis=0)
+    if not (
+        np.all(np.isfinite(weighted_total))
+        and np.all(reference_total > 0.0)
+        and np.all(weighted_total > 0.0)
+    ):
+        raise ValueError(
+            "flux-volume group normalization needs a positive reference flux "
+            "in every group"
+        )
+    factors = reference_total / weighted_total
+    return sph * factors[None, :], factors
 
 
 def _write_sph_table(
